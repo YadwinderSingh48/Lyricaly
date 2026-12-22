@@ -2,8 +2,16 @@ import { LyricsLine } from '@/components';
 import { useAudioPlayer } from 'expo-audio';
 import { Image } from 'expo-image';
 import React, { FC, useCallback, useEffect, useRef, useState } from 'react';
-import { Button, ListRenderItemInfo, Platform, View } from 'react-native';
-import Animated, { useAnimatedRef } from 'react-native-reanimated';
+import { Button, Platform, View } from 'react-native';
+import Animated, {
+  cancelAnimation,
+  scrollTo,
+  useAnimatedReaction,
+  useAnimatedRef,
+  useAnimatedScrollHandler,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const LYRICS = [
@@ -78,84 +86,87 @@ const LYRICS = [
 const Home: FC = () => {
   const insets = useSafeAreaInsets();
   const [activeIndex, setActiveIndex] = useState(0);
-  const flatListRef = useAnimatedRef<Animated.FlatList>();
+  const [viewportHeight, setViewportHeight] = useState(0);
+  const scrollViewRef = useAnimatedRef<Animated.ScrollView>();
+  const scrollOffset = useSharedValue(0);
+  const isProgrammaticScroll = useSharedValue(false);
+  const lineLayouts = useRef<Array<{ y: number; height: number } | undefined>>([]);
+  const viewportHeightRef = useRef(0);
+  const contentHeightRef = useRef(0);
 
   const source = require('../../assets/audio/onlyus.mp3')
    const player = useAudioPlayer(source);
 
-  // listen to playback time and update highlighted lyric
-  // useEffect(() => {
-  //   const callback = (e: any) => {
-  //     // expo-audio returns time in seconds
-  //     const timeMs = e.currentTime * 1000;
-  //     // find lyric index for current playback time
-  //     setActiveIndex((prev) => {
-  //       const newIndex = LYRICS.findIndex(
-  //         (l) => timeMs >= l.start && timeMs < l.end
-  //       );
-  //       if (newIndex !== -1 && newIndex !== prev) {
-  //         flatListRef.current?.scrollToIndex({
-  //           index: newIndex,
-  //           animated: true,
-  //           viewPosition: 0.5,
-  //         });
-  //         return newIndex;
-  //       }
-  //       return prev;
-  //     });
-  //   };
-
-  //   player.addListener('playbackStatusUpdate', callback);
-  //   return () => {
-  //     player.removeAllListeners('playbackStatusUpdate');
-  //   };
-  // }, []);
-
   const currentIndexRef = useRef(0);
 
-useEffect(() => {
-  // if(Platform.OS==='android') {
-  //   StatusBar.setTranslucent(true);
-  //   StatusBar.setBackgroundColor('transparent')
-  // }
-//   if (Platform.OS === 'android') {
-//   StatusBar.setTranslucent(true);
-//   StatusBar.setBackgroundColorAsync('transparent'); // Optional: for a fully transparent look
-// }
-  const ANIMATION_DELAY=300;
-  const callback = (e: any) => {
-    const timeMs = (e.currentTime * 1000)-ANIMATION_DELAY;
-    const currentIndex = currentIndexRef.current;
+  const scrollHandler = useAnimatedScrollHandler({
+    onScroll: (event) => {
+      if (!isProgrammaticScroll.value) {
+        scrollOffset.value = event.contentOffset.y;
+      }
+    },
+    onBeginDrag: (event) => {
+      cancelAnimation(scrollOffset);
+      isProgrammaticScroll.value = false;
+      scrollOffset.value = event.contentOffset.y;
+    },
+  });
 
-    if (
-      currentIndex < LYRICS.length - 1 &&
-      timeMs >= LYRICS[currentIndex + 1].start - ANIMATION_DELAY
-    ) {
-      const newIndex = currentIndex + 1;
-      currentIndexRef.current = newIndex;
-      setActiveIndex(newIndex);
-
-      flatListRef.current?.scrollToIndex({
-        index: newIndex,
-        animated: true,
-        viewPosition: 0.38,
-      });
+  useAnimatedReaction(
+    () => isProgrammaticScroll.value ? scrollOffset.value : null,
+    (offset) => {
+      if (offset !== null) {
+        scrollTo(scrollViewRef, 0, offset, false);
+      }
     }
-  };
-
-  const subscription = player.addListener(
-    "playbackStatusUpdate",
-    callback
   );
 
-  return () => subscription.remove();
-}, []);
+  const scrollToLyric = useCallback((index: number) => {
+    const line = lineLayouts.current[index];
+    const height = viewportHeightRef.current;
+    if (!line || height === 0) return;
 
-  // Animated Scroll Handler
-  // const scrollHandler = useAnimatedScrollHandler((event) => {
-  //     // console.log(event.contentOffset.y);
-  //     ScrollY.value = event.contentOffset.y;
-  // });
+    const maxOffset = Math.max(0, contentHeightRef.current - height);
+    const targetOffset = Math.max(
+      0,
+      Math.min(maxOffset, line.y + line.height / 2 - height * 0.44)
+    );
+
+    isProgrammaticScroll.value = true;
+    scrollOffset.value = withSpring(
+      targetOffset,
+      {
+        damping: 18,
+        stiffness: 110,
+        mass: 0.9,
+      },
+      (finished) => {
+        if (finished) {
+          isProgrammaticScroll.value = false;
+        }
+      }
+    );
+  }, [isProgrammaticScroll, scrollOffset]);
+
+  useEffect(() => {
+    const animationDelay = 300;
+    const subscription = player.addListener('playbackStatusUpdate', (event) => {
+      const timeMs = event.currentTime * 1000 - animationDelay;
+      const currentIndex = currentIndexRef.current;
+
+      if (
+        currentIndex < LYRICS.length - 1 &&
+        timeMs >= LYRICS[currentIndex + 1].start - animationDelay
+      ) {
+        const newIndex = currentIndex + 1;
+        currentIndexRef.current = newIndex;
+        setActiveIndex(newIndex);
+        scrollToLyric(newIndex);
+      }
+    });
+
+    return () => subscription.remove();
+  }, [player, scrollToLyric]);
 
   const handlePlayPause = () => {
     if(player.paused) {
@@ -165,47 +176,45 @@ useEffect(() => {
     }
   }
 
-  // Handle Item Layout
-  //   const handleItemLayout = useCallback((index:number, event:LayoutChangeEvent) => {
-  //   const { height, y } = event.nativeEvent.layout;
-  //   itemHeights.value = {
-  //     ...itemHeights.value,
-  //     [index]: height,
-  //   };
-  //   itemPositions.value = {
-  //     ...itemPositions.value,
-  //     [index]: y,
-  //   };
-  // }, []);
-
-  // List Render Item
-  const renderItem = useCallback(({ item, index }: ListRenderItemInfo<typeof LYRICS[number]>) => {
-    return (
-        <LyricsLine text={item.text} isHighlighted={index === activeIndex}
-          // itemHeights={itemHeights}
-          // itemPositions={itemPositions}
-          index={index}
-          // scrollY={ScrollY}
-          // onLayout={(event) => handleItemLayout(index, event)}
-          currentActiveIndex={activeIndex}
-        />
-    )
-  }, [activeIndex,setActiveIndex]);
-  
-
   return (
     <View style={{ flex: 1,  }} >
       {/* <StatusBar translucent={true} backgroundColor='transparent' /> */}
       <View style={{ paddingTop: insets.top, flex: 1 }}>
-        <Animated.FlatList
-          ref={flatListRef}
+        <Animated.ScrollView
+          ref={scrollViewRef}
           style={{ flex: 1 }}
-          // onScroll={scrollHandler}
-          data={LYRICS}
-          keyExtractor={(item) => item.start.toString()}
-          renderItem={renderItem}
-          contentContainerStyle={{ gap: 10, paddingBottom: insets.bottom + 20, paddingHorizontal: 20, paddingTop:90 }}
-        />
+          onLayout={(event) => {
+            const height = event.nativeEvent.layout.height;
+            viewportHeightRef.current = height;
+            setViewportHeight(height);
+          }}
+          onContentSizeChange={(_, height) => {
+            contentHeightRef.current = height;
+          }}
+          onScroll={scrollHandler}
+          scrollEventThrottle={16}
+          contentContainerStyle={{
+            gap: 10,
+            paddingBottom: insets.bottom + Math.max(20, viewportHeight * 0.5),
+            paddingHorizontal: 20,
+            paddingTop: Math.max(90, viewportHeight * 0.44 - 28),
+          }}
+        >
+          {LYRICS.map((line, index) => (
+            <LyricsLine
+              key={line.start}
+              text={line.text}
+              index={index}
+              currentActiveIndex={activeIndex}
+              onLayout={(event) => {
+                lineLayouts.current[index] = {
+                  y: event.nativeEvent.layout.y,
+                  height: event.nativeEvent.layout.height,
+                };
+              }}
+            />
+          ))}
+        </Animated.ScrollView>
         {/* playback toggle only; scrolling now driven by audio time */}
         <View style={{ alignItems: 'center', padding: 20, position:'absolute', bottom:40, left:0 }}>
           <Button title={!player.paused ? 'Pause' : 'Play'} onPress={handlePlayPause} color="black" />
