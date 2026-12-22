@@ -2,67 +2,77 @@ import { LyricsLine } from '@/components';
 import { useAudioPlayer } from 'expo-audio';
 import { Image } from 'expo-image';
 import React, { FC, useCallback, useEffect, useRef, useState } from 'react';
-import { Button, LayoutChangeEvent, ListRenderItemInfo, View } from 'react-native';
-import Animated, { LinearTransition, useAnimatedRef, useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
+import { Button, ListRenderItemInfo, Platform, View } from 'react-native';
+import Animated, { LinearTransition, useAnimatedRef, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const LYRICS = [
-  { start: 6690, text: "Heaven sent you to me" },
-  { start: 11710, text: "I'm just hoping I don't repeat history" },
-  { start: 19200, text: "Boy, I'm tryna meet your mama" },
-  { start: 21400, text: "On a Sunday" },
-  { start: 23240, text: "Then make a lotta love" },
-  { start: 24690, text: "On a Monday" },
-  { start: 26770, text: "Never need no" },
-  { start: 28000, text: "No one else, babe" },
-  { start: 29500, text: "'Cause I'll be" },
-  { start: 31710, text: "Switching them positions for you" },
-  { start: 34250, text: "Cooking in the kitchen and I'm in the bedroom" },
-  { start: 37560, text: "I'm in the Olympics way I'm jumping through hoops" },
-  { start: 40870, text: "Know my love infinite, nothing I wouldn't do" },
-  { start: 44360, text: "That I won't do, switching for" },
-  { start: 46830, text: "Perfect, perfect" },
-  { start: 48800, text: "You're too good to be true (You're too good to be true)" },
-  { start: 52440, text: "But I get tired of running" },
-  { start: 54680, text: "Fuck it now I'm running with you (With you)" },
-  { start: 59010, text: "Said, boy, I'm tryna meet your mama" },
-  { start: 61320, text: "On a Sunday" },
-  { start: 63250, text: "Then make a lotta love" },
-  { start: 64660, text: "On a Monday" },
-  { start: 66770, text: "Never need no" },
-  { start: 68090, text: "No one else, babe" },
-  { start: 69520, text: "'Cause I'll be" },
-  { start: 71720, text: "Switching them positions for you" },
-  { start: 74360, text: "Cooking in the kitchen and I'm in the bedroom" },
-  { start: 77700, text: "I'm in the Olympics way I'm jumping through hoops" },
-  { start: 80980, text: "Know my love infinite, nothing I wouldn't do" },
-  { start: 84340, text: "That I won't do, switching for you" },
-  { start: 87660, text: "Cooking in the kitchen and I'm in the bedroom" },
-  { start: 90960, text: "I'm in the Olympics way I'm jumping through hoops" },
-  { start: 94210, text: "Know my love infinite, nothing I wouldn't do" },
-  { start: 97640, text: "That I won't do, switching for you" },
-  { start: 100460, text: "This some shit that I" },
-  { start: 102220, text: "Usually don't do" },
-  { start: 103840, text: "But for you, I kinda" },
-  { start: 105500, text: "Kinda want to" },
-  { start: 107200, text: "'Cause you're down for me" },
-  { start: 108910, text: "And I'm down too" },
-  { start: 111720, text: "Switching them positions for you" },
-  { start: 113940, text: "This some shit that I (Yeah)" },
-  { start: 115520, text: "Usually don't do (Don't do)" },
-  { start: 117250, text: "But for you, I kinda" },
-  { start: 118920, text: "Kinda want to" },
-  { start: 120500, text: "'Cause you're down for me" },
-  { start: 122210, text: "And I'm down too" },
-  { start: 125150, text: "Switching them positions for you" },
-  { start: 127730, text: "Cooking in the kitchen and I'm in the bedroom" },
-  { start: 131060, text: "I'm in the Olympics way I'm jumping through hoops" },
-  { start: 134250, text: "Know my love infinite, nothing I wouldn't do" },
-  { start: 137540, text: "That I won't do, switching for you" },
-  { start: 140870, text: "Cooking in the kitchen and I'm in the bedroom" },
-  { start: 144230, text: "I'm in the Olympics way I'm jumping through hoops" },
-  { start: 147550, text: "Know my love infinite, nothing I wouldn't do" },
-  { start: 150980, text: "That I won't do, switching for you" }
+  { start: 13930, text: "Underneath a neon sky, we ran so wild" },
+  { start: 17380, text: "Every heartbeat echoing like thunder" },
+  { start: 20300, text: "Koudou ga marudeka ni tlaibin no" },
+  { start: 23750, text: "Yoi yoi hibitteta" },
+  { start: 27300, text: "The world was loud but our heartsyour voice" },
+  { start: 30480, text: "Calling me home through the noise" },
+  { start: 33670, text: "Sono koe ga boku wo ichi ni michibita" },
+
+  { start: 40330, text: "Every moment felt like fate" },
+  { start: 43520, text: "Two souls drawn, no time to waste" },
+  { start: 46700, text: "Even when the lights turn cold" },
+  { start: 48830, text: "Kimi dake wa kienakata" },
+  { start: 51750, text: "You were the fire I could hold" },
+
+  { start: 57590, text: "It's only us in this universe" },
+  { start: 61320, text: "Spinning fast, but we never burst" },
+  { start: 64770, text: "Even through the highs and lows" },
+  { start: 67950, text: "You're the one I'm holding close" },
+  { start: 70610, text: "It's only us, no need to run" },
+  { start: 73890, text: "We shine brighter than the sun" },
+  { start: 77350, text: "No matter where the stars align" },
+  { start: 80540, text: "You and I, we're in a" },
+  { start: 82210, text: "It's a lie." },
+
+  { start: 112220, text: "Shadows try to blur the view we see" },
+  { start: 116210, text: "But love like this wasn't meant to be" },
+  { start: 119140, text: "We danced through doubt, broke every chain" },
+  { start: 122330, text: "Now nothing will feel the same" },
+
+  { start: 126590, text: "Every heartbeat found its place" },
+  { start: 129780, text: "Like a rhythm only we could trace" },
+  { start: 132960, text: "Even when the silence came" },
+  { start: 135350, text: "Kokoro dake ga hibiteta" },
+  { start: 138270, text: "You were the spark in all my flames" },
+
+  { start: 144110, text: "It's only us" },
+  { start: 146500, text: "In this universe spinning fast" },
+  { start: 149430, text: "But we never burst" },
+  { start: 151030, text: "Even through the highs and lows" },
+  { start: 154210, text: "You're the one I'm holding close" },
+  { start: 156860, text: "It's only us" },
+  { start: 159250, text: "No need to run" },
+  { start: 160580, text: "We shine brighter than the sun" },
+  { start: 163800, text: "No matter where the stars light" },
+  { start: 166970, text: "You and I" },
+  { start: 168040, text: "Now we're in a swan" },
+
+  { start: 182650, text: "Zuttoisshoni" },
+
+  { start: 195930, text: "No fear, no end, no yesterday" },
+  { start: 198850, text: "Just hearts that never fade away" },
+  { start: 202340, text: "We made a world inside our trust" },
+  { start: 205790, text: "It's only us" },
+
+  { start: 214290, text: "It's only us" },
+  { start: 220960, text: "It's only us" },
+  { start: 223090, text: "In this universe" },
+  { start: 224410, text: "No more doubt, no more reverse" },
+  { start: 227860, text: "Even when the night feels long" },
+  { start: 231050, text: "You're the rhythm to my song" },
+  { start: 233710, text: "It's only us" },
+  { start: 235830, text: "No need to run" },
+  { start: 237180, text: "We shine brighter than the sun" },
+  { start: 240630, text: "As the galaxies combust" },
+  { start: 243820, text: "One thing remains" },
+  { start: 245150, text: "It's only yours" }
 ];
 
 const Home: FC = () => {
@@ -74,7 +84,7 @@ const Home: FC = () => {
   const itemHeights = useSharedValue({});
   const ScrollY = useSharedValue(0);
 
-  const source = require('../../assets/audio/positions.mp3')
+  const source = require('../../assets/audio/onlyus.mp3')
    const player = useAudioPlayer(source);
 
   // listen to playback time and update highlighted lyric
@@ -108,13 +118,22 @@ const Home: FC = () => {
   const currentIndexRef = useRef(0);
 
 useEffect(() => {
+  // if(Platform.OS==='android') {
+  //   StatusBar.setTranslucent(true);
+  //   StatusBar.setBackgroundColor('transparent')
+  // }
+//   if (Platform.OS === 'android') {
+//   StatusBar.setTranslucent(true);
+//   StatusBar.setBackgroundColorAsync('transparent'); // Optional: for a fully transparent look
+// }
+  const ANIMATION_DELAY=300;
   const callback = (e: any) => {
-    const timeMs = e.currentTime * 1000;
+    const timeMs = (e.currentTime * 1000)-ANIMATION_DELAY;
     const currentIndex = currentIndexRef.current;
 
     if (
       currentIndex < LYRICS.length - 1 &&
-      timeMs >= LYRICS[currentIndex + 1].start
+      timeMs >= LYRICS[currentIndex + 1].start - ANIMATION_DELAY
     ) {
       const newIndex = currentIndex + 1;
       currentIndexRef.current = newIndex;
@@ -137,10 +156,10 @@ useEffect(() => {
 }, []);
 
   // Animated Scroll Handler
-  const scrollHandler = useAnimatedScrollHandler((event) => {
-      // console.log(event.contentOffset.y);
-      ScrollY.value = event.contentOffset.y;
-  });
+  // const scrollHandler = useAnimatedScrollHandler((event) => {
+  //     // console.log(event.contentOffset.y);
+  //     ScrollY.value = event.contentOffset.y;
+  // });
 
   const handlePlayPause = () => {
     if(player.paused) {
@@ -151,27 +170,27 @@ useEffect(() => {
   }
 
   // Handle Item Layout
-    const handleItemLayout = useCallback((index:number, event:LayoutChangeEvent) => {
-    const { height, y } = event.nativeEvent.layout;
-    itemHeights.value = {
-      ...itemHeights.value,
-      [index]: height,
-    };
-    itemPositions.value = {
-      ...itemPositions.value,
-      [index]: y,
-    };
-  }, []);
+  //   const handleItemLayout = useCallback((index:number, event:LayoutChangeEvent) => {
+  //   const { height, y } = event.nativeEvent.layout;
+  //   itemHeights.value = {
+  //     ...itemHeights.value,
+  //     [index]: height,
+  //   };
+  //   itemPositions.value = {
+  //     ...itemPositions.value,
+  //     [index]: y,
+  //   };
+  // }, []);
 
   // List Render Item
   const renderItem = useCallback(({ item, index }: ListRenderItemInfo<typeof LYRICS[number]>) => {
     return (
         <LyricsLine text={item.text} isHighlighted={index === activeIndex}
-          itemHeights={itemHeights}
-          itemPositions={itemPositions}
+          // itemHeights={itemHeights}
+          // itemPositions={itemPositions}
           index={index}
-          scrollY={ScrollY}
-          onLayout={(event) => handleItemLayout(index, event)}
+          // scrollY={ScrollY}
+          // onLayout={(event) => handleItemLayout(index, event)}
           currentActiveIndex={activeIndex}
         />
     )
@@ -180,32 +199,21 @@ useEffect(() => {
 
   return (
     <View style={{ flex: 1,  }} >
+      {/* <StatusBar translucent={true} backgroundColor='transparent' /> */}
       <View style={{ paddingTop: insets.top, flex: 1 }}>
         <Animated.FlatList
           ref={flatListRef}
           style={{ flex: 1 }}
-          onScroll={scrollHandler}
+          // onScroll={scrollHandler}
           data={LYRICS}
           keyExtractor={(item) => item.start.toString()}
           renderItem={renderItem}
-          layout={LinearTransition.springify()}
+          layout={LinearTransition.springify().damping(14)}
           contentContainerStyle={{ gap: 10, paddingBottom: insets.bottom + 20, paddingHorizontal: 20, paddingTop:90 }}
-          onScrollBeginDrag={() => {
-    console.log("User started dragging");
-  }}
-  onScrollEndDrag={() => {
-    console.log("User released finger");
-  }}
-  onMomentumScrollBegin={() => {
-    console.log("Momentum started");
-  }}
-  onMomentumScrollEnd={() => {
-    console.log("Scroll fully stopped");
-  }}
         />
         {/* playback toggle only; scrolling now driven by audio time */}
-        <View style={{ alignItems: 'center', padding: 20 }}>
-          <Button title={!player.paused ? 'Pause' : 'Play'} onPress={handlePlayPause} color="white" />
+        <View style={{ alignItems: 'center', padding: 20, position:'absolute', bottom:40, left:0 }}>
+          <Button title={!player.paused ? 'Pause' : 'Play'} onPress={handlePlayPause} color="black" />
         </View>
       </View>
       <Image
@@ -220,6 +228,36 @@ useEffect(() => {
         }}
         blurRadius={60}
       />
+
+{/* Top fade */}
+<View
+  style={{
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 120,
+    pointerEvents: 'none',
+    // @ts-ignore
+    experimental_backgroundImage: 'linear-gradient(to bottom, rgba(164, 164, 164, 0.79), transparent)',
+    // filter:  Platform.OS === 'android' ? 'blur(8)' : undefined,
+  }}
+/>
+
+{/* Bottom fade */}
+<View
+  style={{
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 120,
+    pointerEvents: 'none',
+    // @ts-ignore
+    experimental_backgroundImage: 'linear-gradient(to top, rgba(220, 220, 220, 0.45), transparent)',
+    filter: Platform.OS === 'android' ? 'blur(8px)' : undefined,
+  }}
+/>
     </View>
   )
 }
