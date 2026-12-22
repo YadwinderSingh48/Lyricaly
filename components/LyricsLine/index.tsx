@@ -1,6 +1,14 @@
 import React, { FC, memo, useEffect, useMemo } from 'react';
 import { LayoutChangeEvent, Platform } from 'react-native';
-import Animated, { interpolate, interpolateColor, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  interpolate,
+  interpolateColor,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import styles from './styles';
 
 interface LyricsLineProps {
@@ -120,113 +128,62 @@ const LyricsLine: FC<LyricsLineProps> = ({
   const progress = useSharedValue(0);
 
   useEffect(() => {
-    progress.value = withSpring(
-      index === currentActiveIndex ? 1 : 0,
-      {
-        damping: 18,
-        stiffness: 160,
-        mass: 1,
-      }
-    );
-  }, [currentActiveIndex]);
+    progress.value = withTiming(index === currentActiveIndex ? 1 : 0, {
+      duration: 380,
+      easing: Easing.out(Easing.cubic),
+    });
+  }, [currentActiveIndex, index, progress]);
 
   const activeIndex = useSharedValue(0);
 
-useEffect(() => {
-  activeIndex.value = withSpring(currentActiveIndex, {
-    damping: 24,
-    stiffness: 140,
-    mass:1
-  });
-}, [currentActiveIndex]);
-
-
+  useEffect(() => {
+    activeIndex.value = withSpring(currentActiveIndex, {
+      damping: 24,
+      stiffness: 140,
+      mass: 1,
+    });
+  }, [activeIndex, currentActiveIndex]);
 
   const animatedContainer = useAnimatedStyle(() => {
     const distance = Math.abs(index - activeIndex.value);
-    //  const margin = interpolate(
-    //   distance,
-    //   [0, 1, 2, 3,4],
-    //   [16, 10, 8,6,4],
-    //  'clamp'
-    // );
-    // return {
-    //   transform: [
-    //     {
-    //       scale: interpolate(progress.value, [0, 1], [1, 1.026]),
-    //     },
-    //   ],
-    //   opacity: interpolate(progress.value, [0, 1], [0.5, 1]),
-    //   marginVertical: margin
-    // };
-
-    const margin = interpolate(
-      distance,
-      [0, 1, 2, 3],
-      [18, 12, 6, 2],
-      'clamp'
-    );
-
-    // Very subtle scale
     const scale = interpolate(
       distance,
       [0, 1, 2],
-      [1.04, 1.015, 1],
-     'clamp'
+      [1.025, 1.01, 1],
+      'clamp'
     );
-
-    // Elegant opacity falloff
     const opacity = interpolate(
       distance,
       [0, 2, 4],
-      [1, 0.75, 0.45],
-     'clamp'
+      [1, 0.72, 0.42],
+      'clamp'
     );
 
     return {
-      marginVertical: margin,
-      transform: [{ scale }],
+      transform: [{ translateY: interpolate(distance, [0, 2, 4], [0, 3, 8], 'clamp') }, { scale }],
       opacity,
     };
   });
-//   const distance = Math.abs(index - activeIndex.value);
-// const blur2 = interpolate(
-//       distance,
-//       [0, 2, 4],
-//       [1, 1.75, 2.45],
-//      'clamp'
-//     );
+
   const animatedText = useAnimatedStyle(() => {
-     const distance = Math.abs(index - activeIndex.value);
     return {
       color: interpolateColor(
         progress.value,
         [0, 1],
-        ["#ffffff69", "#ffffff"]
+        ['#ffffff69', '#ffffff']
       ),
-     
     };
   });
 
+  const styledMemo = useMemo(() => ({
+    filter: Platform.OS === 'android'
+      ? `blur(${index === currentActiveIndex ? 0 : 1.4})`
+      : undefined,
+  }), [index, currentActiveIndex]);
 
-
-//   const distance = useDerivedValue(() => {
-//   return Math.abs(index - activeIndex.value);
-// },[index,activeIndex,activeIndex.value]);
-// const blur = useDerivedValue(() => {
-//   return interpolate(
-//     distance.value,
-//     [0, 2, 4],
-//     [0, 1.8, 2.4],
-//     'clamp'
-//   );
-// },[distance,distance.value]);
-const styledMemo = useMemo(()=>({
-  filter: Platform.OS==='android' ? `blur(${index===currentActiveIndex?0:1.4})` :undefined
-}),[Platform,index,currentActiveIndex]);
   return (
     <Animated.View style={[styles.container, animatedContainer]}>
-      <Animated.Text  style={[styles.text, animatedText,styledMemo]}>
+      <Animated.Text style={[styles.text, animatedText, styledMemo]}>
         {text}
       </Animated.Text>
     </Animated.View>

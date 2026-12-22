@@ -3,7 +3,7 @@ import { useAudioPlayer } from 'expo-audio';
 import { Image } from 'expo-image';
 import React, { FC, useCallback, useEffect, useRef, useState } from 'react';
 import { Button, ListRenderItemInfo, Platform, View } from 'react-native';
-import Animated, { LinearTransition, useAnimatedRef, useSharedValue } from 'react-native-reanimated';
+import Animated, { useAnimatedRef } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const LYRICS = [
@@ -77,12 +77,8 @@ const LYRICS = [
 
 const Home: FC = () => {
   const insets = useSafeAreaInsets();
-  const progress = useSharedValue(0);
   const [activeIndex, setActiveIndex] = useState(0);
   const flatListRef = useAnimatedRef<Animated.FlatList>();
-  const itemPositions = useSharedValue({});
-  const itemHeights = useSharedValue({});
-  const ScrollY = useSharedValue(0);
 
   const source = require('../../assets/audio/onlyus.mp3')
    const player = useAudioPlayer(source);
@@ -142,7 +138,7 @@ useEffect(() => {
       flatListRef.current?.scrollToIndex({
         index: newIndex,
         animated: true,
-        viewPosition: 0.2,
+        viewPosition: 0.38,
       });
     }
   };
@@ -208,7 +204,6 @@ useEffect(() => {
           data={LYRICS}
           keyExtractor={(item) => item.start.toString()}
           renderItem={renderItem}
-          layout={LinearTransition.springify().damping(14)}
           contentContainerStyle={{ gap: 10, paddingBottom: insets.bottom + 20, paddingHorizontal: 20, paddingTop:90 }}
         />
         {/* playback toggle only; scrolling now driven by audio time */}
